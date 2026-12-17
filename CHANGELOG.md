@@ -1,0 +1,91 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0/).
+
+## [Unreleased]
+
+## [0.7.0] - 2026-12-17
+
+### Changed
+
+- Fonts are self-hosted with Fontsource; the theme no longer requests Google Fonts, and the font preconnect and stylesheet head links are removed
+- Published to the public npm registry
+- The wordmark SVGs and the Syntax & Syllogism name and logo are excluded from the MIT license
+
+### Fixed
+
+- The release changelog prompt is no longer included in the npm package
+
+## [0.6.0] - 2026-12-15
+
+### Added
+
+- Install project-scoped agent instructions and the bundled usage skill through
+  `ss-docs-cli-reference agents install`.
+
+## [0.5.2] - 2026-12-06
+
+### Fixed
+
+- Widen the optional `@oclif/core` peer range to `^4.14.0 || ^5`, so npm no
+  longer fails with ERESOLVE in plugins on oclif 5.
+
+## [0.5.1] - 2026-12-02
+
+### Fixed
+
+- Set a default sidebar, `[{ autogenerate: { directory: docsDir } }]`, so docs
+  sites that keep their pages in `../docs` get a flat sidebar instead of
+  nesting every page under `..` › `docs`. The new `docsDir` option (default
+  `'../docs'`) names the docs folder relative to the docs-site root. The build
+  warns when `llms.txt` has no links. An explicit `sidebar` still overrides the
+  default.
+
+## [0.5.0]
+
+### Added
+
+- Generate a configurable `llms.txt` index from the rendered Starlight sidebar
+  by default.
+
+## [0.4.2]
+
+### Fixed
+
+- `docsGlobLoader` accepts an absolute Windows, UNC or POSIX path as `base`.
+  The conversion is exported as `normalizeDocsBase`.
+
+## [0.4.1]
+
+### Changed
+
+- Add version output and improve CLI help.
+
+## [0.4.0]
+
+### Added
+
+- `generateCliReference` and the `ss-docs-cli-reference` bin, which render a
+  CLI reference page from oclif command metadata, with a `--check` mode for CI
+  drift detection. `@oclif/core` is now an optional peer dependency.
+
+## [0.3.0]
+
+### Added
+
+- Per-tool docs accents, selected with the `accent` option.
+
+## [0.2.0]
+
+### Added
+
+- The shared wordmark, footer navigation, font preloads and Monokai surfaces.
+
+## [0.1.1]
+
+### Fixed
+
+- Generated documentation sites no longer render an empty sidebar.

@@ -1,0 +1,60 @@
+---
+import EditLink from '@astrojs/starlight/components/EditLink.astro';
+import LastUpdated from '@astrojs/starlight/components/LastUpdated.astro';
+import Pagination from '@astrojs/starlight/components/Pagination.astro';
+
+const toolSlug = import.meta.env.SS_TOOL_SLUG || undefined;
+const toolLandingUrl = toolSlug ? `https://syntax-syllogism.com/${toolSlug}/` : undefined;
+---
+
+<footer class="ss-footer">
+  <div class="ss-footer__page-controls">
+    <LastUpdated />
+    <Pagination />
+    <EditLink />
+  </div>
+  <div class="ss-footer__brand">
+    <span>© 2026 Syntax &amp; Syllogism</span>
+    <nav aria-label="Syntax & Syllogism links">
+      <a href="https://syntax-syllogism.com/">Syntax &amp; Syllogism</a>
+      {toolLandingUrl && <a href={toolLandingUrl}>Tool home</a>}
+      <a href="https://github.com/Syntax-Syllogism">GitHub</a>
+      <a href="mailto:contact@syntax-syllogism.com">Contact</a>
+    </nav>
+  </div>
+</footer>
+
+<style>
+  .ss-footer {
+    border-top: 1px solid var(--sl-color-gray-6);
+    margin-top: 2rem;
+    padding: 1.5rem 0 2rem;
+  }
+
+  .ss-footer__page-controls {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .ss-footer__brand {
+    align-items: center;
+    border-top: 1px solid var(--sl-color-gray-6);
+    color: var(--sl-color-gray-5);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    justify-content: space-between;
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+  }
+
+  .ss-footer__brand nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+  }
+
+  .ss-footer__brand a {
+    color: var(--sl-color-white);
+  }
+</style>
