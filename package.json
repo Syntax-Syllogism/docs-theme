@@ -1,6 +1,6 @@
 {
   "name": "@syntax-syllogism/docs-theme",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Shared Syntax & Syllogism Starlight theme.",
   "license": "SEE LICENSE IN LICENSE",
   "author": "Jacob Richter",
@@ -10,7 +10,10 @@
   },
   "exports": {
     ".": "./src/index.mjs",
-    "./theme.css": "./src/theme.css"
+    "./theme.css": "./src/theme.css",
+    "./ui.css": "./src/ui/ui.css",
+    "./ui-fonts.css": "./src/ui/fonts.css",
+    "./ui/fonts/*": "./src/ui/fonts/*"
   },
   "bin": {
     "ss-docs-cli-reference": "./bin/ss-docs-cli-reference.mjs"

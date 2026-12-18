@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-18
+
+### Added
+
+- `ui.css`, a framework-free stylesheet for product web UIs: palette variables, a per-product accent, and `ss-` prefixed buttons, segmented control, tags, chips, table, menu, dialog, inputs, status text and prose
+- `ui-fonts.css`, with Plus Jakarta Sans and JetBrains Mono variable fonts (latin and latin-ext) bundled for offline use
+
+### Fixed
+
+- Closed `ss-dialog` dialogs stay hidden
+
 ## [0.7.0] - 2026-12-17
 
 ### Changed

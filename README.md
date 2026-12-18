@@ -131,6 +131,31 @@ To install project-scoped agent instructions and the bundled usage skill, run:
 npx ss-docs-cli-reference agents install
 ```
 
+### App UI stylesheet
+
+`ui.css` styles product web UIs outside Starlight, such as local dashboards and
+tools, with no framework or build step. It holds the palette as CSS variables
+and `ss-` prefixed components: buttons, a segmented control, tags and toggle
+chips, tables, menus, dialogs, inputs, status text and Markdown prose.
+`ui-fonts.css` serves Plus Jakarta Sans and JetBrains Mono from files next to
+it, so pages work offline.
+
+```html
+<html class="dark" data-ss-accent="blue">
+  <link rel="stylesheet" href="ui-fonts.css" />
+  <link rel="stylesheet" href="ui.css" />
+  ...
+  <button class="ss-btn ss-btn-primary">Save</button>
+</html>
+```
+
+Import them as `@syntax-syllogism/docs-theme/ui.css` and
+`@syntax-syllogism/docs-theme/ui-fonts.css` with a bundler, or copy `src/ui/`
+into an app that serves its own files. The `dark` class on `html` selects the
+dark theme. `data-ss-accent` takes `green`, `blue` or `orange`; pink is the
+default. The fonts are under the SIL Open Font License 1.1; the license texts
+are in `src/ui/fonts/`.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and the
