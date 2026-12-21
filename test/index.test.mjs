@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 
 import {
+  editLinkBaseUrl,
   sidebarDirectory,
   docsGlobLoader,
   generateDocsId,
@@ -139,6 +140,7 @@ test('provides branded Starlight defaults and repository links', () => {
   assert.equal(config.favicon, '/ss-wordmark.svg');
   assert.match(config.components.Footer, /[\\/]Footer\.astro$/);
   assert.equal(existsSync(config.components.Footer), true);
+  assert.match(readFileSync(config.components.Footer, 'utf8'), /href="mailto:syntaxsyllogism@gmail\.com"/);
   assert.deepEqual(
     config.head.map(({ tag }) => tag),
     ['style'],
@@ -236,4 +238,113 @@ test('normalizes docsDir into the sidebar autogenerate directory', () => {
   assert.throws(() => sidebarDirectory('/abs/docs'), /relative/);
   assert.throws(() => sidebarDirectory('C:/docs'), /relative/);
   assert.throws(() => sidebarDirectory(''), /non-empty/);
+});
+
+test('resolves Starlight edit links cleanly for ../docs, ./docs, and ../../docs', () => {
+  const repo = 'Syntax-Syllogism/flow-delta';
+  const expected = 'https://github.com/Syntax-Syllogism/flow-delta/edit/release/docs/guide.md';
+
+  for (const [docsDir, filePath] of [
+    ['../docs', '../docs/guide.md'],
+    ['./docs', 'docs/guide.md'],
+    ['../../docs', '../../docs/guide.md'],
+  ]) {
+    const config = starlightPreset({ publicRepo: repo, docsDir });
+    const resolved = new URL(config.editLink.baseUrl + filePath).href;
+    assert.equal(resolved, expected, `docsDir=${docsDir} -> ${config.editLink.baseUrl}`);
+  }
+
+  assert.equal(
+    editLinkBaseUrl('https://github.com/Syntax-Syllogism/flow-delta', './docs'),
+    'https://github.com/Syntax-Syllogism/flow-delta/edit/release/',
+  );
+  assert.equal(
+    starlightPreset({
+      publicRepo: repo,
+      docsDir: './docs',
+      editBaseUrl: 'https://github.com/Syntax-Syllogism/flow-delta/edit/main/packages/web/',
+    }).editLink.baseUrl,
+    'https://github.com/Syntax-Syllogism/flow-delta/edit/main/packages/web/',
+  );
+});
+
+test('all light-theme accents in theme.css meet WCAG AA 4.5:1 contrast against #fcfaf2', () => {
+  const css = readFileSync(new URL('../src/theme.css', import.meta.url), 'utf8');
+  const lightBlock = css.match(/:root\[data-theme='light'\]\s*\{([\s\S]*?)\}/)?.[1];
+  assert.ok(lightBlock, 'expected :root[data-theme="light"] block');
+
+  const vars = Object.fromEntries(
+    [...lightBlock.matchAll(/(--[\w-]+)\s*:\s*(#[0-9a-f]{6})\s*;/gi)].map(([, name, hex]) => [name, hex.toLowerCase()]),
+  );
+  assert.equal(vars['--sl-color-bg'], '#fcfaf2');
+
+  const luminance = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const channel = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrastRatio = (a, b) => {
+    const [l1, l2] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (l1 + 0.05) / (l2 + 0.05);
+  };
+
+  for (const token of [
+    '--sl-color-accent',
+    '--sl-color-pink',
+    '--sl-color-blue',
+    '--sl-color-green',
+    '--sl-color-orange',
+  ]) {
+    assert.ok(vars[token], `missing ${token}`);
+    const ratio = contrastRatio(vars[token], vars['--sl-color-bg']);
+    assert.ok(ratio >= 4.5, `${token} (${vars[token]}) contrast ${ratio.toFixed(2)} < 4.5`);
+  }
+});
+
+test('favicon integration serves /ss-wordmark.svg in dev mode without writing to publicDir', () => {
+  const [plugin] = starlightPreset({ title: 'Example' }).plugins;
+  const integrations = [];
+  plugin.hooks['config:setup']({
+    command: 'dev',
+    addIntegration: (integration) => integrations.push(integration),
+    addRouteMiddleware: () => {},
+  });
+
+  const faviconIntegration = integrations.find((i) => i.name === 'syntax-syllogism-docs-theme-favicon');
+  assert.ok(faviconIntegration, 'expected favicon integration');
+  faviconIntegration.hooks['astro:config:setup']({ config: { base: '/example/docs' } });
+
+  const middlewares = [];
+  faviconIntegration.hooks['astro:server:setup']({
+    server: { middlewares: { use: (fn) => middlewares.push(fn) } },
+  });
+  assert.equal(middlewares.length, 1);
+
+  let header;
+  let body;
+  let nextCalled = false;
+  middlewares[0](
+    { url: '/example/docs/ss-wordmark.svg' },
+    {
+      setHeader: (k, v) => {
+        header = [k, v];
+      },
+      end: (buf) => {
+        body = buf;
+      },
+    },
+    () => {
+      nextCalled = true;
+    },
+  );
+  assert.equal(nextCalled, false);
+  assert.deepEqual(header, ['Content-Type', 'image/svg+xml']);
+  assert.deepEqual(body, readFileSync(new URL('../src/wordmark-dark.svg', import.meta.url)));
+
+  middlewares[0]({ url: '/example/docs/other.svg' }, {}, () => {
+    nextCalled = true;
+  });
+  assert.equal(nextCalled, true);
 });

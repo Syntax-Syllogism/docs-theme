@@ -5,6 +5,7 @@ import Pagination from '@astrojs/starlight/components/Pagination.astro';
 
 const toolSlug = import.meta.env.SS_TOOL_SLUG || undefined;
 const toolLandingUrl = toolSlug ? `https://syntax-syllogism.com/${toolSlug}/` : undefined;
+const year = new Date().getFullYear();
 ---
 
 <footer class="ss-footer">
@@ -14,12 +15,12 @@ const toolLandingUrl = toolSlug ? `https://syntax-syllogism.com/${toolSlug}/` : 
     <EditLink />
   </div>
   <div class="ss-footer__brand">
-    <span>© 2026 Syntax &amp; Syllogism</span>
+    <span>© {year} Syntax &amp; Syllogism</span>
     <nav aria-label="Syntax & Syllogism links">
       <a href="https://syntax-syllogism.com/">Syntax &amp; Syllogism</a>
       {toolLandingUrl && <a href={toolLandingUrl}>Tool home</a>}
       <a href="https://github.com/Syntax-Syllogism">GitHub</a>
-      <a href="mailto:contact@syntax-syllogism.com">Contact</a>
+      <a href="mailto:syntaxsyllogism@gmail.com">Contact</a>
     </nav>
   </div>
 </footer>

@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-21
+
+### Added
+
+- `editBaseUrl` option for `starlightPreset` to set the edit-link base URL when the docs site lives in a custom repository path
+
+### Changed
+
+- Minimum peer versions are now Astro 7.2.10, Starlight 0.43.2 and `@astrojs/markdown-remark` 7.3.0; `@astrojs/markdown-remark` is a required peer
+- Pink, green, blue and orange accent colors are adjusted
+- The favicon is no longer written into the site's `public/` directory; it is served in development and copied at build
+- Contributors are asked to open issues rather than pull requests
+
+### Fixed
+
+- Edit links follow `docsDir` instead of always pointing at `docs/`
+- The footer copyright year follows the current year instead of being fixed to 2026
+- The footer Contact link uses `syntaxsyllogism@gmail.com`
+- Closed `ss-overlay` dialogs stay hidden, and `ss-` elements with the `hidden` attribute stay hidden
+- `ss-docs-cli-reference` normalizes shorthand `repository` values, honors `repository.directory` in source links, and omits source links for non-HTTPS repository URLs
+
 ## [0.8.0] - 2026-12-18
 
 ### Added

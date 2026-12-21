@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url';
 
 import { generateCliReference } from '../src/index.mjs';
 import { buildCliReference } from '../src/cli-reference/index.mjs';
-import { loadCommands } from '../src/cli-reference/load.mjs';
-import { renderMarkdown } from '../src/cli-reference/render.mjs';
+import { loadCommands, parseRepository } from '../src/cli-reference/load.mjs';
+import { renderMarkdown, sourceLink } from '../src/cli-reference/render.mjs';
 import { renderUsage } from '../src/cli-reference/usage.mjs';
 import oclif from '@oclif/core';
 
@@ -208,4 +208,59 @@ test('prefixes custom usage with the bin and command id', () => {
 test('splits multi-command examples like oclif', () => {
   assert.match(page, /Two commands:\n\n```bash\nfx demo zap a\n```\n\n```bash\nfx demo zap b\n```/);
   assert.match(page, /Not a caption\n\n```bash\nfx demo zap c\n```/);
+});
+
+test('normalizes repository shapes and includes monorepo directory in source links', () => {
+  const command = { relativePath: ['lib', 'commands', 'run.js'] };
+
+  for (const [repository, expectedUrl, expectedDir] of [
+    ['owner/repo', 'https://github.com/owner/repo', undefined],
+    ['github:owner/repo', 'https://github.com/owner/repo', undefined],
+    ['ssh://git@github.com/owner/repo.git', 'https://github.com/owner/repo', undefined],
+    ['git+ssh://git@github.com/owner/repo.git', 'https://github.com/owner/repo', undefined],
+    ['git@github.com:owner/repo.git', 'https://github.com/owner/repo', undefined],
+    [
+      { type: 'git', url: 'https://github.com/owner/repo.git', directory: 'packages/cli/' },
+      'https://github.com/owner/repo',
+      'packages/cli',
+    ],
+  ]) {
+    const info = parseRepository(repository);
+    assert.deepEqual(info, { repoUrl: expectedUrl, repoDirectory: expectedDir });
+    const link = sourceLink({ command, ...info, version: '2.0.0' });
+    const expectedPath = expectedDir ? `${expectedDir}/src/commands/run.ts` : 'src/commands/run.ts';
+    assert.equal(link, `_See code: [${expectedPath}](${expectedUrl}/blob/v2.0.0/${expectedPath})_`);
+  }
+
+  for (const unresolvable of [
+    'not a url',
+    'file:///local/repo',
+    'http://insecure.example/repo',
+    'bitbucket:owner/repo',
+    { url: 'invalid' },
+  ]) {
+    const info = parseRepository(unresolvable);
+    assert.deepEqual(info, { repoUrl: undefined, repoDirectory: undefined });
+    assert.equal(sourceLink({ command, ...info, version: '2.0.0' }), undefined);
+  }
+
+  assert.equal(sourceLink({ command, repoUrl: 'http://insecure.example/repo', version: '2.0.0' }), undefined);
+});
+
+test('quotes title and description as YAML scalars in frontmatter', () => {
+  const md = renderMarkdown(
+    {
+      bin: 'fx',
+      pluginName: '@x/tool',
+      version: '1.0.0',
+      commands: [{ id: 'go', summary: 'Go.', flags: {}, args: {} }],
+    },
+    {
+      title: 'CLI: #1 "ref"',
+      description: 'Commands: #all flags',
+      usageOf: () => ['fx go'],
+    },
+  );
+  assert.match(md, /^title: "CLI: #1 \\"ref\\""$/m);
+  assert.match(md, /^description: "Commands: #all flags"$/m);
 });

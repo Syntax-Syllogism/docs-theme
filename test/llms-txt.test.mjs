@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import { cp, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
@@ -140,7 +141,9 @@ for (const mode of ['automatic', 'explicit', 'disabled']) {
     const html = await readFile(join(site, 'dist', 'index.html'), 'utf8');
     const sidebar = html.match(/<nav\b[^>]*aria-label="Main"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
     assert.ok(sidebar, 'expected the rendered Main navigation');
-    const sidebarPaths = [...sidebar.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(([, href]) => href);
+    const sidebarPaths = [...sidebar.matchAll(/<a\b[^>]*href="([^"]+)"/g)]
+      .map(([, href]) => href)
+      .filter((href) => href.startsWith('/'));
     const entries = [...output.matchAll(/^- \[([^\]]+)\]\(([^)]+)\)(?:: (.+))?$/gm)];
     const links = entries.map(([, , href]) => new URL(href, 'https://example.com').pathname);
     assert.deepEqual(links, sidebarPaths);
@@ -149,13 +152,35 @@ for (const mode of ['automatic', 'explicit', 'disabled']) {
       ['Reference', 'The complete reference.'],
       ['Setup', undefined],
     ];
-    if (mode === 'automatic') pages.push(['FAQ', 'Common questions.']);
+    if (mode === 'automatic') {
+      pages.push(['FAQ', 'Common questions.'], ['Guides overview', 'Overview of guides.']);
+    }
     assert.deepEqual(entries.map(([, title, , description]) => [title, description]).sort(), pages.sort());
     if (mode === 'automatic') {
       // Flat: the default sidebar must not nest pages under `..` > `docs`.
       assert.doesNotMatch(sidebar, />\s*\.\.\s*</);
       assert.deepEqual(output.match(/^## .+$/gm), ['## Docs', '## guides']);
       assert.match(output, /^# Example Docs\n\n## Docs\n\n- \[Setup\]\(https:\/\/example\.com/);
+
+      // TD-001: remarkRelativeMdLinks rewrites relative .md and nested README.md links on Astro 7.
+      assert.match(html, /href="\/example\/docs\/setup\/"/);
+      assert.match(html, /href="\/example\/docs\/guides\/#top"/);
+      assert.doesNotMatch(html, /href="(?!https:\/\/github\.com\/)[^"]*\.md(?:[#?][^"]*)?"/);
+      const guidesHtml = await readFile(join(site, 'dist', 'guides', 'index.html'), 'utf8');
+      assert.match(guidesHtml, /href="\/example\/docs\/guides\/faq\/"/);
+      assert.match(guidesHtml, /href="\/example\/docs\/"/);
+
+      // TD-002: edit link resolves cleanly to the release branch docs file.
+      assert.match(html, /href="https:\/\/github\.com\/Syntax-Syllogism\/example\/edit\/release\/docs\/README\.md"/);
+
+      // TD-012: favicon is emitted into dist/ without creating files in public/.
+      const emittedFavicon = await readFile(join(site, 'dist', 'ss-wordmark.svg'));
+      const sourceFavicon = readFileSync(new URL('../src/wordmark-dark.svg', import.meta.url));
+      assert.deepEqual(emittedFavicon, sourceFavicon);
+      assert.equal(existsSync(join(site, 'public')), false);
+
+      // TD-013: footer copyright year is computed at build time.
+      assert.match(html, new RegExp(`© ${new Date().getFullYear()} Syntax &amp; Syllogism`));
     } else {
       assert.match(output, /^# Example Docs\n\n> Example summary\.\n\nRead this first\.\n\n## Docs\n/);
       assert.match(output, /## Guides\n\n- \[Reference\]\(\/example\/docs\/reference\)/);

@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+
+import { UI_FONT_SOURCES } from '../scripts/sync-ui-fonts.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
@@ -16,7 +19,7 @@ test('ui exports point at files that exist', () => {
 });
 
 test('every font URL in ui-fonts.css resolves to a bundled file', () => {
-  const css = read('src/ui/fonts.css');
+  const css = read('src/ui/ui-fonts.css');
   const urls = [...css.matchAll(/url\(([^)]+)\)/g)].map((m) => m[1].replace(/["']/g, ''));
   assert.ok(urls.length >= 4);
   for (const url of urls) {
@@ -64,7 +67,23 @@ test('ui.css uses only palette colors', () => {
   );
 });
 
-test('a closed <dialog class="ss-dialog"> stays hidden', () => {
+test('closed <dialog> elements and [hidden] ss-* elements stay hidden', () => {
   const css = read('src/ui/ui.css').replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.match(css, /dialog\.ss-dialog:not\(\[open\]\)\s*\{\s*display:\s*none;/);
+  assert.match(
+    css,
+    /dialog\.ss-dialog:not\(\[open\]\)\s*,\s*dialog\.ss-overlay:not\(\[open\]\)\s*\{\s*display:\s*none;/,
+  );
+  assert.match(css, /\[class\*='ss-'\]\[hidden\]\s*\{\s*display:\s*none\s*!important;/);
+});
+
+test('vendored UI font and license bytes match installed Fontsource variable packages', () => {
+  const require = createRequire(import.meta.url);
+  for (const { pkg, files } of UI_FONT_SOURCES) {
+    const pkgDir = path.dirname(require.resolve(`${pkg}/package.json`));
+    for (const [srcRel, destName] of files) {
+      const expected = readFileSync(path.join(pkgDir, srcRel));
+      const actual = readFileSync(path.join(root, 'src/ui/fonts', destName));
+      assert.deepEqual(actual, expected, `${destName} drifted from ${pkg}/${srcRel}; run npm run sync:ui-fonts`);
+    }
+  }
 });

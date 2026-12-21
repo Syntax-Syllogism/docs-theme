@@ -107,13 +107,26 @@ const exampleParts = (example, ctx) => {
   );
 };
 
-export const sourceLink = ({ command, repoUrl, version }) => {
+export const sourceLink = ({ command, repoUrl, repoDirectory, version }) => {
   if (!repoUrl || !command.relativePath) return undefined;
-  const path = command.relativePath
+  let parsed;
+  try {
+    parsed = new URL(repoUrl);
+  } catch {
+    return undefined;
+  }
+  if (parsed.protocol !== 'https:' || !parsed.hostname) return undefined;
+  const relPath = command.relativePath
     .join('/')
     .replace(/^lib\//, 'src/')
     .replace(/\.js$/, '.ts');
-  return `_See code: [${path}](${repoUrl}/blob/v${version}/${path})_`;
+  const directory = repoDirectory
+    ?.trim()
+    .replaceAll('\\', '/')
+    .replace(/^\.\//, '')
+    .replace(/^\/+|\/+$/g, '');
+  const path = directory ? `${directory}/${relPath}` : relPath;
+  return `_See code: [${path}](${repoUrl.replace(/\/+$/, '')}/blob/v${version}/${path})_`;
 };
 
 const section = (title, blocks) => (blocks.length ? [`### ${title}`, ...blocks] : []);
@@ -134,7 +147,12 @@ const renderCommand = (command, data, usageOf) => {
 
   const examples = (command.examples ?? []).map((example) => exampleParts(example, ctx));
   const aliases = (command.aliases ?? []).map((alias) => code(`${bin} ${displayId(alias)}`));
-  const link = sourceLink({ command, repoUrl: data.repoUrl, version: data.version });
+  const link = sourceLink({
+    command,
+    repoUrl: data.repoUrl,
+    repoDirectory: data.repoDirectory,
+    version: data.version,
+  });
 
   return [
     `## ${code(`${bin} ${displayId(command.id)}`)}`,
@@ -170,8 +188,8 @@ export const renderMarkdown = (
   return (
     [
       '---',
-      `title: ${title}`,
-      `description: ${description ?? lede}`,
+      `title: ${JSON.stringify(String(title))}`,
+      `description: ${JSON.stringify(String(description ?? lede))}`,
       'tableOfContents:',
       '  maxHeadingLevel: 2',
       '---',

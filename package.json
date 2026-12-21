@@ -1,6 +1,6 @@
 {
   "name": "@syntax-syllogism/docs-theme",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Shared Syntax & Syllogism Starlight theme.",
   "license": "SEE LICENSE IN LICENSE",
   "author": "Jacob Richter",
@@ -12,7 +12,7 @@
     ".": "./src/index.mjs",
     "./theme.css": "./src/theme.css",
     "./ui.css": "./src/ui/ui.css",
-    "./ui-fonts.css": "./src/ui/fonts.css",
+    "./ui-fonts.css": "./src/ui/ui-fonts.css",
     "./ui/fonts/*": "./src/ui/fonts/*"
   },
   "bin": {
@@ -43,11 +43,13 @@
   },
   "scripts": {
     "test": "node --test test/*.test.mjs",
+    "sync:ui-fonts": "node scripts/sync-ui-fonts.mjs",
     "prepare": "husky"
   },
   "peerDependencies": {
-    "@astrojs/starlight": ">=0.41.4",
-    "astro": ">=7.1.3",
+    "@astrojs/markdown-remark": "^7.3.0",
+    "@astrojs/starlight": "^0.43.2",
+    "astro": "^7.2.10",
     "@oclif/core": "^4.14.0 || ^5"
   },
   "peerDependenciesMeta": {
@@ -62,7 +64,10 @@
     "unist-util-visit": "^5.0.0"
   },
   "devDependencies": {
+    "@astrojs/markdown-remark": "^7.4.0",
     "@astrojs/starlight": "^0.43.2",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@oclif/core": "^5.1.16",
     "astro": "^7.4.14",
     "@commitlint/cli": "^21.2.4",

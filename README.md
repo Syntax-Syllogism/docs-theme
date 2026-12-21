@@ -8,10 +8,10 @@ theme makes no third-party font requests.
 
 ## Install
 
-Requires Node.js 22 or later, Astro 7.1.3 or later, and Starlight 0.41.4 or later.
+Requires Node.js 22 or later, Astro 7.2.10 or later, `@astrojs/markdown-remark` 7.3.0 or later, and Starlight 0.43.2 or later.
 
 ```bash
-npm install @syntax-syllogism/docs-theme astro @astrojs/starlight
+npm install @syntax-syllogism/docs-theme astro @astrojs/starlight @astrojs/markdown-remark
 ```
 
 The optional peer `@oclif/core` (`^4.14.0 || ^5`) is required only when generating
@@ -27,13 +27,16 @@ the Markdown docs directory is a sibling of the Astro project.
 ```js
 // astro.config.mjs
 import { defineConfig } from 'astro/config';
+import { unified } from '@astrojs/markdown-remark';
 import starlight from '@astrojs/starlight';
 import { starlightPreset, remarkRelativeMdLinks } from '@syntax-syllogism/docs-theme';
 import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
   markdown: {
-    remarkPlugins: [[remarkRelativeMdLinks, { docsRoot: fileURLToPath(new URL('../docs/', import.meta.url)) }]],
+    processor: unified({
+      remarkPlugins: [[remarkRelativeMdLinks, { docsRoot: fileURLToPath(new URL('../docs/', import.meta.url)) }]],
+    }),
   },
   integrations: [
     starlight(
@@ -50,14 +53,15 @@ export default defineConfig({
 });
 ```
 
-| Option       | Description                                                                                                |
-| ------------ | ---------------------------------------------------------------------------------------------------------- |
-| `title`      | Starlight site title.                                                                                      |
-| `toolSlug`   | Optional tool slug for the footer link at `https://syntax-syllogism.com/<toolSlug>/`.                      |
-| `publicRepo` | Optional GitHub `owner/repo` for the social link and page edit links.                                      |
-| `accent`     | `pink` (default), `green`, `blue`, or `orange`.                                                            |
-| `docsDir`    | Docs directory relative to the Astro project root (`../docs` by default), used for sidebar autogeneration. |
-| `llmsTxt`    | Optional object with `summary` and `intro` strings, or `false` to disable generation.                      |
+| Option        | Description                                                                                                               |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `title`       | Starlight site title.                                                                                                     |
+| `toolSlug`    | Optional tool slug for the footer link at `https://syntax-syllogism.com/<toolSlug>/`.                                     |
+| `publicRepo`  | Optional GitHub `owner/repo` for the social link and page edit links.                                                     |
+| `accent`      | `pink` (default), `green`, `blue`, or `orange`.                                                                           |
+| `docsDir`     | Docs directory relative to the Astro project root (`../docs` by default), used for sidebar autogeneration and edit links. |
+| `editBaseUrl` | Optional explicit Starlight `editLink.baseUrl` override when the docs site lives in a custom repo path.                   |
+| `llmsTxt`     | Optional object with `summary` and `intro` strings, or `false` to disable generation.                                     |
 
 The preset includes the theme stylesheet, branded wordmarks and footer, a favicon,
 and the GitHub Dark code highlighting theme. You can override Starlight options,

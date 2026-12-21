@@ -15,18 +15,21 @@ concurrency:
 
 jobs:
   # Prefer an idle local org runner (label ss-local), else ubuntu-latest.
-  # See tooling/runner/README.md.
   choose-runner:
     uses: Syntax-Syllogism/workflows/.github/workflows/choose-runner.yml@3c1bca650526784ca0c938acd132c75cc89bdeb5 # workflows/v2
     secrets:
       RUNNER_CHECK_TOKEN: ${{ secrets.RUNNER_CHECK_TOKEN }}
 
   ci:
-    name: CI Checks
+    name: CI Checks (${{ matrix.peers }})
     needs: choose-runner
     runs-on: ${{ fromJSON(needs.choose-runner.outputs.runs-on) }}
     # GitHub's default is 6 hours; a hung job should fail fast instead.
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        peers: [latest, floor]
 
     steps:
       - name: Checkout repository
@@ -40,6 +43,10 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Install floor peer dependencies
+        if: matrix.peers == 'floor'
+        run: npm install --no-save astro@7.2.10 @astrojs/starlight@0.43.2 @astrojs/markdown-remark@7.3.0 @oclif/core@4.14.0
 
       - name: Test
         run: npm run test

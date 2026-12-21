@@ -1,5 +1,5 @@
 import { glob } from 'astro/loaders';
-import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -13,12 +13,6 @@ const footerComponent = fileURLToPath(new URL('./Footer.astro', import.meta.url)
 const faviconName = 'ss-wordmark.svg';
 const accents = new Set(['pink', 'green', 'blue', 'orange']);
 
-const installFavicon = (publicDirectory) => {
-  mkdirSync(publicDirectory, { recursive: true });
-  const faviconPath = join(publicDirectory, faviconName);
-  if (!existsSync(faviconPath)) copyFileSync(wordmarkDark, faviconPath);
-};
-
 const brandPlugin = (toolSlug, { title, llmsTxt }) => ({
   name: 'syntax-syllogism-docs-theme',
   hooks: {
@@ -30,8 +24,7 @@ const brandPlugin = (toolSlug, { title, llmsTxt }) => ({
         name: 'syntax-syllogism-docs-theme-assets',
         hooks: {
           ...(generateLlmsTxt ? llmsTxtHooks({ title, ...llmsTxt }) : {}),
-          'astro:config:setup': ({ config, updateConfig }) => {
-            installFavicon(fileURLToPath(config.publicDir));
+          'astro:config:setup': ({ updateConfig }) => {
             updateConfig({
               vite: {
                 define: {
@@ -39,6 +32,30 @@ const brandPlugin = (toolSlug, { title, llmsTxt }) => ({
                 },
               },
             });
+          },
+        },
+      });
+
+      let basePath = '/';
+      addIntegration({
+        name: 'syntax-syllogism-docs-theme-favicon',
+        hooks: {
+          'astro:config:setup': ({ config }) => {
+            basePath = config.base ?? '/';
+          },
+          'astro:server:setup': ({ server }) => {
+            const route = posix.join(basePath, faviconName);
+            server.middlewares.use((req, res, next) => {
+              const pathname = req.url?.split('?')[0];
+              if (pathname !== route && pathname !== `/${faviconName}`) return next();
+              res.setHeader('Content-Type', 'image/svg+xml');
+              res.end(readFileSync(wordmarkDark));
+            });
+          },
+          'astro:build:done': ({ dir }) => {
+            const outDir = fileURLToPath(dir);
+            mkdirSync(outDir, { recursive: true });
+            copyFileSync(wordmarkDark, join(outDir, faviconName));
           },
         },
       });
@@ -68,7 +85,24 @@ export function sidebarDirectory(docsDir) {
   return directory;
 }
 
-export function starlightPreset({ title, toolSlug, publicRepo, accent = 'pink', llmsTxt, docsDir = '../docs' } = {}) {
+export function editLinkBaseUrl(repositoryUrl, docsDir) {
+  const directory = sidebarDirectory(docsDir);
+  const segments = directory.split('/');
+  let up = 0;
+  while (segments[up] === '..') up += 1;
+  const prefix = up === 0 ? '' : up === 1 ? 'docs/' : `${Array(up).fill('_').join('/')}/`;
+  return `${repositoryUrl}/edit/release/${prefix}`;
+}
+
+export function starlightPreset({
+  title,
+  toolSlug,
+  publicRepo,
+  accent = 'pink',
+  llmsTxt,
+  docsDir = '../docs',
+  editBaseUrl,
+} = {}) {
   if (!accents.has(accent)) {
     throw new Error(`accent must be one of: ${[...accents].join(', ')} (got '${accent}').`);
   }
@@ -76,6 +110,7 @@ export function starlightPreset({ title, toolSlug, publicRepo, accent = 'pink', 
   const directory = sidebarDirectory(docsDir);
 
   const repositoryUrl = publicRepo ? `https://github.com/${publicRepo}` : undefined;
+  const resolvedEditBaseUrl = editBaseUrl ?? (repositoryUrl ? editLinkBaseUrl(repositoryUrl, directory) : undefined);
   const accentHead = {
     tag: 'style',
     content:
@@ -102,7 +137,7 @@ export function starlightPreset({ title, toolSlug, publicRepo, accent = 'pink', 
     // subdirectories as groups. Sites with their own `sidebar` override this.
     sidebar: [{ autogenerate: { directory } }],
     social: repositoryUrl ? [{ icon: 'github', label: 'GitHub', href: repositoryUrl }] : undefined,
-    editLink: repositoryUrl ? { baseUrl: `${repositoryUrl}/edit/release/docs/` } : undefined,
+    editLink: resolvedEditBaseUrl ? { baseUrl: resolvedEditBaseUrl } : undefined,
     expressiveCode: { themes: ['github-dark'] },
     customCss: [themeCss],
   };
