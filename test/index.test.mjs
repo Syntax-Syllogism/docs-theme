@@ -140,7 +140,7 @@ test('provides branded Starlight defaults and repository links', () => {
   assert.equal(config.favicon, '/ss-wordmark.svg');
   assert.match(config.components.Footer, /[\\/]Footer\.astro$/);
   assert.equal(existsSync(config.components.Footer), true);
-  assert.match(readFileSync(config.components.Footer, 'utf8'), /href="mailto:syntaxsyllogism@gmail\.com"/);
+  assert.match(readFileSync(config.components.Footer, 'utf8'), /href="mailto:contact@syntax-syllogism\.com"/);
   assert.deepEqual(
     config.head.map(({ tag }) => tag),
     ['style'],

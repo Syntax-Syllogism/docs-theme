@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-24
+
+### Fixed
+
+- The footer Contact link uses `contact@syntax-syllogism.com`
+
+### Security
+
+- Resolved known vulnerabilities in the svgo and katex dependency chains
+
 ## [0.9.0] - 2026-12-21
 
 ### Added
